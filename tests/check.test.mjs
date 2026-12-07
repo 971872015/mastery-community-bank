@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { check, limits, parseCatalog, parseEntries, rebuild, verifyVersion } from '../scripts/check.mjs';
+
+const digest = value => createHash('sha256').update(value).digest('hex');
+const pack = entries => Buffer.from(JSON.stringify({schema:1, entries}) + '\n');
+const first = example('2 + 3 = ?', 'single', ['4','5','6'], ['5']);
+const wrong = example('2 + 3 = ?', 'single', ['6','5','4'], ['4']);
+const second = example('3 + 4 = ?', 'single', ['6','7','8'], ['7']);
+const empty = {schema:1, version:1, shards:{}};
+
+function example(stem, type, options, selected) {
+  const norm = text => text.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const question = digest(JSON.stringify([norm(stem), type, options.map(norm).sort()]));
+  const fingerprints = selected.map(text => digest(JSON.stringify(['msa-option-v1', question, norm(text)]))).sort();
+  const answer = digest(JSON.stringify(['msa-answer-v1', question, fingerprints]));
+  return {question, options:fingerprints, answer};
+}
+
+function repository(t) {
+  const parent = resolve(tmpdir());
+  const root = mkdtempSync(join(parent, 'msa-community-test-'));
+  t.after(() => {
+    assert.ok(dirname(root) === parent && basename(root).startsWith('msa-community-test-'));
+    rmSync(root, {recursive:true, force:true});
+  });
+  mkdirSync(join(root,'shards'));
+  mkdirSync(join(root,'contributions'));
+  writeFileSync(join(root,'catalog.json'),JSON.stringify(empty));
+  return root;
+}
+
+function curated(root, row) {
+  const path = join(root, 'shards', row.question.slice(0,2) + '.json');
+  writeFileSync(path, pack([row]));
+  return path;
+}
+
+test('empty version, add curated shard, then withdraw it in a newer version', t => {
+  const root = repository(t);
+  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:0});
+  const shard = curated(root, first);
+  assert.throws(() => check(root), /exact byte digests/);
+  const next = rebuild(root);
+  assert.equal(next.shards[first.question.slice(0,2)], digest(readFileSync(shard)));
+  assert.equal(next.version, 2);
+  assert.deepEqual(check(root, empty), {version:2, shards:1, curated:1, candidates:0});
+  assert.deepEqual(rebuild(root), next);
+  rmSync(shard);
+  assert.deepEqual(rebuild(root), {schema:1, version:3, shards:{}});
+  assert.deepEqual(check(root, next), {version:3, shards:0, curated:0, candidates:0});
+});
+
+test('candidate entries never become curated automatically', t => {
+  const root = repository(t);
+  writeFileSync(join(root,'contributions','synthetic.json'),pack([first]));
+  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:1});
+  assert.deepEqual(rebuild(root), empty);
+  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:1});
+});
+
+test('duplicates and conflicting answers are rejected in and across files', t => {
+  assert.equal(first.question, wrong.question);
+  assert.notEqual(first.answer, wrong.answer);
+  assert.throws(() => parseEntries(pack([first,first]),'candidate'), /duplicate question/);
+  assert.throws(() => parseEntries(pack([first,wrong]),'candidate'), /conflicting question/);
+  const root = repository(t);
+  curated(root, first);
+  rebuild(root);
+  const path = join(root,'contributions','sample.json');
+  writeFileSync(path,pack([wrong]));
+  assert.throws(() => check(root), /conflicting question/);
+  writeFileSync(path,pack([first]));
+  assert.throws(() => check(root), /duplicate question/);
+  writeFileSync(path,pack([second]));
+  writeFileSync(join(root,'contributions','another.json'),pack([second]));
+  assert.throws(() => check(root), /duplicate question/);
+});
+
+test('rejects excess fields, unsafe shapes, duplicate JSON keys and non-UTF-8 data', () => {
+  for (const record of [
+    {...first, course:'synthetic'},
+    {...first, question:'nonhash'},
+    {...first, options:[first.options[0],first.options[0]]},
+    {...first, answer:'0'.repeat(64)},
+  ]) assert.throws(() => parseEntries(pack([record]),'candidate'), /invalid entry|fingerprint mismatch/);
+  assert.throws(() => parseEntries(Buffer.from('{"schema":1,"schema":1,"entries":[]}'),'candidate'), /duplicate JSON keys/);
+  assert.throws(() => parseEntries(Buffer.from([0xc0,0x80]),'candidate'), /invalid UTF-8/);
+  assert.throws(() => parseEntries(Buffer.alloc(limits.contribution+1),'candidate'), /byte limit/);
+  assert.throws(() => parseCatalog(Buffer.from('{"schema":1,"version":1,"shards":{"__proto__":{}}}')), /invalid catalog/);
+});
+
+test('shard prefix, order and raw digests must match', t => {
+  const prefix = first.question.slice(0,2);
+  const secondPrefix = prefix === '00' ? 'ff' : '00';
+  assert.throws(() => parseEntries(pack([first]),'shard',secondPrefix), /wrong shard/);
+  const samePrefix = prefix + 'f'.repeat(62);
+  const row = {...first, question:samePrefix,
+    answer:digest(JSON.stringify(['msa-answer-v1',samePrefix,first.options]))};
+  assert.throws(() => parseEntries(pack([row,first]),'shard',prefix), /sorted by question/);
+  const root = repository(t);
+  const shard = curated(root,first);
+  rebuild(root);
+  writeFileSync(shard, Buffer.concat([readFileSync(shard), Buffer.from(' \n')]));
+  assert.throws(() => check(root), /exact byte digests/);
+});
+
+test('a data change needs a new version and an unchanged set keeps its version', () => {
+  const changed = {...empty, shards:{ab:'0'.repeat(64)}};
+  assert.throws(() => verifyVersion(changed,empty), /increased version/);
+  assert.throws(() => verifyVersion({...empty,version:2},empty), /retain the version/);
+  assert.doesNotThrow(() => verifyVersion({...changed,version:2},empty));
+});

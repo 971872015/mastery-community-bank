@@ -1,0 +1,13 @@
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.zip
+node_modules/
+exports/
+profiles/
+questions*.json
+answers*.json
+remaining-questions*.json
+msa-bank*.json
