@@ -1,5 +1,8 @@
 {
   "schema": 1,
-  "version": 1,
-  "shards": {}
+  "version": 2,
+  "shards": {
+    "57": "0b75d94681bd3a3c86a2748cd2993993c3c196f58d7764c827028883571b9bf6",
+    "8e": "d162539c598f0dd0c72c90d315305de916caea3e8879ef6d15aeba0825785d43"
+  }
 }
