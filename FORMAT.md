@@ -30,6 +30,6 @@ The contribution envelope uses the same `{"schema":1,"entries":[...]}` structure
 | `catalog.json` | 32 KiB |
 | 单个分片 / One shard | 256 KiB |
 | 同版分片合计 / All shards of one version | 4 MiB |
-| 单份贡献 / One contribution | 256 KiB and 1,000 entries |
+| 单份贡献 / One contribution | 1 MiB and 1,000 entries |
 
 SHA-256 指纹不等同于匿名化。已知题干和选项的人可重算指纹，因此仅可使用允许分享的数据。 Fingerprints permit comparison against already-known content. Only share fingerprints you have permission to redistribute.

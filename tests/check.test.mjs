@@ -94,6 +94,15 @@ test('rejects excess fields, unsafe shapes, duplicate JSON keys and non-UTF-8 da
   assert.throws(() => parseCatalog(Buffer.from('{"schema":1,"version":1,"shards":{"__proto__":{}}}')), /invalid catalog/);
 });
 
+test('accepts a formatted contribution over 256 KiB and retains the entry limit', () => {
+  const options = ['1','2','3','4','5','6','7','8'];
+  const entries = Array.from({length:1001}, (_, index) => example('Synthetic question '+index, 'multi', options, options));
+  const formatted = Buffer.from(JSON.stringify({schema:1, entries:entries.slice(0,825)}, null, 2));
+  assert.ok(formatted.length > 256 * 1024);
+  assert.equal(parseEntries(formatted, 'candidate').size, 825);
+  assert.throws(() => parseEntries(pack(entries), 'candidate'), /entry count/);
+});
+
 test('shard prefix, order and raw digests must match', t => {
   const prefix = first.question.slice(0,2);
   const secondPrefix = prefix === '00' ? 'ff' : '00';

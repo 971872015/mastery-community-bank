@@ -8,7 +8,7 @@ export const limits = Object.freeze({
   catalog: 32 * 1024,
   shard: 256 * 1024,
   totalShards: 4 * 1024 * 1024,
-  contribution: 256 * 1024,
+  contribution: 1024 * 1024,
   contributionEntries: 1000,
 });
 
