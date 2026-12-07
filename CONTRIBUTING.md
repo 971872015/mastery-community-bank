@@ -3,7 +3,7 @@
 ## 提交一份候选
 
 1. 在明确获准自动化的非计分环境完成练习。仅主动导出扩展已核验的答案，确认你可以公开分发指纹并作出 [CC0 1.0](LICENSE-DATA.md) 的许可。
-2. Fork 仓库，以新文件 `contributions/<短名>.json` 创建 GitHub PR。文件名只使用小写字母、数字和连字符。文件、文件名、PR 描述及日志都要避免账号、个人信息、课程标识、原题、答案原文及密钥。
+2. Fork 仓库，以新文件 `contributions/<短名>.json` 创建 GitHub PR。文件名只使用小写字母、数字和连字符。文件、文件名、PR 描述及日志都要避免账号、个人信息、课程标识、原题、答案原文及密钥。 [Fork 社区库](https://github.com/971872015/mastery-community-bank/fork) · [发起 PR](https://github.com/971872015/mastery-community-bank/compare)
 3. 完成 PR 模板的授权声明，按审核意见处理重复、冲突或来源问题。公开 PR、提交和 fork 可能会被第三方复制。仅在获准公开时提交。
 
 ## 审核和发布
@@ -13,11 +13,11 @@
 - Node.js 24 下执行 `node --test` 和 `node scripts/check.mjs`。检查覆盖格式、分片摘要、重复、冲突及 PR 版本变化。哈希格式检查无法证明来源、正确性或授权。
 - 审核通过后，在受保护分支的审核流程中将接受条目按题目指纹前两位写入 `shards/<前缀>.json`，按题目指纹排序。如果候选文件曾合并到 `contributions/`，同步移除已接收的候选，避免同题重复。
 - 运行 `node scripts/check.mjs catalog` 计算原始分片摘要并在内容变化时递增版本，再次执行检查并提交审核。初始 `main` 留空，后续版本经过人工审核才能发布。
-- 关闭自动合并。配置受保护的 `main`，设置必过的 `validate-community-bank` 检查和至少一位可信审核者，更新后重新审核，限制绕过。远端才可启用这些配置。 [GitHub 受保护分支说明](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+- 关闭自动合并并保护 `main`。要求至少一位有写权限的维护者审核 PR，通过 `validate-community-bank` 检查，提交更新后撤销旧审批，并限制绕过、强推及删除分支。发布前在 GitHub 核对这些规则。 [GitHub 受保护分支说明](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
 ## 纠错、撤下与权利投诉
 
-普通纠错可用 GitHub Issue，提供题目指纹、版本及问题类型。涉及隐私、权限证据或版权时，先通过不含原文和凭据的请求联系维护者，获取非公开提交渠道。
+普通纠错可用 GitHub Issue，提供题目指纹、目录版本及问题类型。涉及隐私、权限证据或版权时，先通过脱敏请求联系维护者，获取非公开提交渠道。 [提交脱敏问题](https://github.com/971872015/mastery-community-bank/issues/new)
 
 维护者应核对请求并在确认后更正或移除当前分片条目，重新生成索引并发布更高版本；下一次成功同步会替换客户端缓存。需要移除历史敏感数据时，由仓库维护者评估 GitHub 的清理流程及影响。旧 Git 提交、已保存的缓存和第三方副本可能继续存在。CC0 已有效作出的权利处置与撤下当前副本是独立事项。 [GitHub 敏感数据删除说明](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
 
