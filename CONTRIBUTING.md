@@ -24,3 +24,8 @@
 ## English summary
 
 Create a PR containing only the fingerprint-only export in `contributions/<short-name>.json` after checking authorization and completing the CC0 declaration in the PR template. Maintainers review rights and evidence, promote accepted records manually and rebuild the versioned catalog. Keep the curated answer in place while reviewing a dispute. To request a correction or removal, send the fingerprint and version in a sanitized issue and ask for a private contact if details are sensitive. A correction or removal takes effect for clients after their next successful sync. Older copies may persist.
+## 纠正已收录答案
+
+扩展可提交只含指纹的 `corrections/<id>.json`。贡献者须确认有权公开这些指纹，且原社区答案已被明确判错、修订答案已通过平台验证。PR 校验题目身份、旧答案指纹、目录版本、候选格式及冲突。维护者应根据授权和核验情况作出审核决定。
+
+审核后在检出的 PR 分支执行 `node scripts/check.mjs apply-correction <id>.json`。该命令以原条目所在分片为目标，更新同一条目、提升目录版本并移除已采用的候选文件。重新执行校验并提交到 PR，按既有分支保护完成审核和合并。用户通过现有增量同步取得更新后的分片。条目已变化时须复核证据和目标版本，禁止覆盖其他修订。

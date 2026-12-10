@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -97,6 +97,38 @@ export function parseEntries(raw, file, shard = null) {
   return found;
 }
 
+export function parseCorrection(raw, file) {
+  const data = json(raw,file,4096);
+  if (!keys(data,['schema','question','previousAnswer','replacement','catalogVersion','verification']) ||
+      data.schema!==1 || typeof data.question!=='string' || !fingerprint.test(data.question) ||
+      typeof data.previousAnswer!=='string' || !fingerprint.test(data.previousAnswer) ||
+      !Number.isSafeInteger(data.catalogVersion) || data.catalogVersion<1 ||
+      data.verification!=='platform-incorrect-then-correct') fail(file,'invalid correction format');
+  checkEntry(data.replacement,file);
+  if (data.replacement.question!==data.question || data.replacement.answer===data.previousAnswer) {
+    fail(file,'correction must change the answer of the same question');
+  }
+  return data;
+}
+
+function readCorrections(root,catalog,entries) {
+  const questions = new Set();
+  const list = [];
+  for (const name of dataDirectory(root,'corrections',/^[a-f0-9]{32}\.json$/)) {
+    const file = 'corrections/'+name;
+    const data = parseCorrection(dataFile(join(root,file),4096),file);
+    const expected = answerHash(data.question,[data.previousAnswer,data.replacement.answer]).slice(0,32)+'.json';
+    if (name!==expected) fail(file,'correction filename does not match fingerprints');
+    if (data.catalogVersion>catalog.version || entries.get(data.question)?.answer!==data.previousAnswer) {
+      fail(file,'base catalog version or original answer conflicts with the trusted entry');
+    }
+    if (questions.has(data.question)) fail(file,'duplicate or conflicting pending correction');
+    questions.add(data.question);
+    list.push({file,data});
+  }
+  return list;
+}
+
 function dataFile(file, max) {
   const stat = lstatSync(file);
   if (!stat.isFile() || stat.size > max) fail(basename(file), 'expected a regular file within the byte limit');
@@ -152,12 +184,32 @@ export function check(root, previous) {
   if (!sameHashes(catalog.shards, hashes)) fail('catalog.json', 'shard names or exact byte digests do not match');
   if (previous) verifyVersion(catalog, previous);
   const curated = entries.size;
+  const corrections = readCorrections(root,catalog,entries).length;
   for (const name of dataDirectory(root, 'contributions', /^[a-z0-9][a-z0-9-]{0,63}\.json$/)) {
     const file = 'contributions/' + name;
     const raw = dataFile(join(root, file), limits.contribution);
     for (const row of parseEntries(raw, file).values()) record(entries, row, file);
   }
-  return {version:catalog.version, shards:Object.keys(hashes).length, curated, candidates:entries.size-curated};
+  return {version:catalog.version, shards:Object.keys(hashes).length, curated, candidates:entries.size-curated, corrections};
+}
+
+export function applyCorrection(root,name) {
+  const catalog = parseCatalog(dataFile(join(root,'catalog.json'),limits.catalog));
+  const {hashes,entries} = readShards(root);
+  if (!sameHashes(catalog.shards,hashes)) fail('catalog.json','rebuild or restore the catalog before applying a correction');
+  const record = readCorrections(root,catalog,entries).find(row=>row.file==='corrections/'+name);
+  if (!record) fail('corrections','the approved proposal must exist in the checkout');
+  const {data,file} = record;
+  const shard = data.question.slice(0,2);
+  const target = join(root,'shards',shard+'.json');
+  const rows = parseEntries(dataFile(target,limits.shard),target,shard);
+  rows.set(data.question,data.replacement);
+  const body = Buffer.from(JSON.stringify({schema:1,entries:[...rows.values()]},null,2)+'\n');
+  parseEntries(body,target,shard);
+  if (catalog.version===Number.MAX_SAFE_INTEGER) fail('catalog.json','version has reached the safe integer limit');
+  writeFileSync(target,body);
+  unlinkSync(join(root,file));
+  return rebuild(root);
 }
 
 export function rebuild(root) {
@@ -183,10 +235,13 @@ function main() {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const [command, option, commit, ...extra] = process.argv.slice(2);
   if (command === 'catalog' && !option) console.log(JSON.stringify(rebuild(root)));
+  else if (command === 'apply-correction' && /^[a-f0-9]{32}\.json$/.test(option || '') && !commit) {
+    console.log(JSON.stringify(applyCorrection(root,option)));
+  }
   else if ((!command || command === 'check') &&
       (!option || (option === '--base' && commit)) && !extra.length) {
     console.log(JSON.stringify(check(root, option ? baseCatalog(root, commit) : undefined)));
-  } else throw Error('Usage: node scripts/check.mjs [check [--base <commit>] | catalog]');
+  } else throw Error('Usage: node scripts/check.mjs [check [--base <commit>] | catalog | apply-correction <filename>]');
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
