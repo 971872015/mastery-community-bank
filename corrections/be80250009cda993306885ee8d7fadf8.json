@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "question": "cafb562d88fe4dbf6455cb0504b8480a6605366e51c13fc649faa778445534d9",
+  "previousAnswer": "cae72d4efe93c9c1d777f1ee2c8c5067ff1ac984d48b05c01f65fdce79301f7a",
+  "replacement": {
+    "question": "cafb562d88fe4dbf6455cb0504b8480a6605366e51c13fc649faa778445534d9",
+    "options": [
+      "2086cc19e359baabcc2224e14fbabe4f4814a80dd90aaf5a008a9e7df9ab46bc"
+    ],
+    "answer": "b51b0189c45f62a31ef080ee47e8f2697f0536d1293b504b0ff41413b4cb10d9"
+  },
+  "catalogVersion": 2,
+  "verification": "platform-incorrect-then-correct"
+}
