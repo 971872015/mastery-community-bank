@@ -28,4 +28,8 @@ Create a PR containing only the fingerprint-only export in `contributions/<short
 
 扩展可提交只含指纹的 `corrections/<id>.json`。贡献者须确认有权公开这些指纹，且原社区答案已被明确判错、修订答案已通过平台验证。PR 校验题目身份、旧答案指纹、目录版本、候选格式及冲突。维护者应根据授权和核验情况作出审核决定。
 
-审核后在检出的 PR 分支执行 `node scripts/check.mjs apply-correction <id>.json`。该命令以原条目所在分片为目标，更新同一条目、提升目录版本并移除已采用的候选文件。重新执行校验并提交到 PR，按既有分支保护完成审核和合并。用户通过现有增量同步取得更新后的分片。条目已变化时须复核证据和目标版本，禁止覆盖其他修订。
+1. 在候选 PR 核验分享权、实际作答证据和当前目录版本；每个 PR 只处理一个知识点条目的纠错。过期候选应按最新目录重新核对，禁止直接提高文件里的版本号。
+2. 在维护者可写的分支上，从最新 `main` 检出并复制这一份已审核的候选文件。提交者的公开 fork 可以保留禁止上游改写的设置。执行 `node scripts/check.mjs apply-correction <id>.json`，它会在原分片替换条目、重算摘要、递增目录版本，并移除已采用的候选文件。
+3. 提交正式收录 PR，关联原候选 PR。再次通过 CI 和独立人工审核后，合并分片和目录变更，然后关闭原候选 PR。不要合并仍含待审核纠错文件的提交。用户下次手动同步时会取得修订后的分片。
+
+For a correction, review the fingerprint-only proposal against the exact current catalog and check its source and redistribution rights. Copy the reviewed file to a writable maintainer branch based on current `main`, run `node scripts/check.mjs apply-correction <id>.json`, and open a linked publication PR for independent review and CI. Users obtain the new shard on their next sync.

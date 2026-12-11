@@ -35,6 +35,8 @@ The contribution envelope uses the same `{"schema":1,"entries":[...]}` structure
 SHA-256 指纹不等同于匿名化。已知题干和选项的人可重算指纹，因此仅可使用允许分享的数据。 Fingerprints permit comparison against already-known content. Only share fingerprints you have permission to redistribute.
 ## 纠错候选
 
-`corrections/` 不在公开答案目录中。文件要求精确字段 `schema`（1）、`question`（题目指纹）、`previousAnswer`（旧答案指纹）、`replacement`（标准答案条目）、`catalogVersion`（观察原答案时的目录版本）、`verification`（`platform-incorrect-then-correct`）。新条目必须保留相同的题目指纹，且旧答案必须与当前可信条目匹配。
+`corrections/` 的候选文件不供客户端同步。文件要求精确字段 `schema`（1）、`question`（题目指纹）、`previousAnswer`（旧答案指纹）、`replacement`（标准答案条目）、`catalogVersion`（观察原答案时的目录版本）、`verification`（`platform-incorrect-then-correct`）。新条目必须保留相同的题目指纹，旧答案必须与当前可信条目匹配，目录版本须与当前版本完全相同。单个文件最大 4 KiB。
 
 文件名为 `SHA256(JSON.stringify(["msa-answer-v1", question, [previousAnswer, replacement.answer]])).slice(0,32) + ".json"`。同一题目只能有一个待审核纠错。任何题目原文、课程标识、账号标识及解析字段都会导致格式检查失败。
+
+Each correction must match the current catalog version and the answer fingerprint already published for that question. After review, a maintainer replaces the original entry and increments the catalog version. Candidate files remain outside the published catalog and have a 4 KiB limit.

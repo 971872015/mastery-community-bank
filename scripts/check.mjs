@@ -119,7 +119,7 @@ function readCorrections(root,catalog,entries) {
     const data = parseCorrection(dataFile(join(root,file),4096),file);
     const expected = answerHash(data.question,[data.previousAnswer,data.replacement.answer]).slice(0,32)+'.json';
     if (name!==expected) fail(file,'correction filename does not match fingerprints');
-    if (data.catalogVersion>catalog.version || entries.get(data.question)?.answer!==data.previousAnswer) {
+    if (data.catalogVersion!==catalog.version || entries.get(data.question)?.answer!==data.previousAnswer) {
       fail(file,'base catalog version or original answer conflicts with the trusted entry');
     }
     if (questions.has(data.question)) fail(file,'duplicate or conflicting pending correction');
@@ -194,22 +194,39 @@ export function check(root, previous) {
 }
 
 export function applyCorrection(root,name) {
-  const catalog = parseCatalog(dataFile(join(root,'catalog.json'),limits.catalog));
+  const catalogFile = join(root,'catalog.json');
+  const oldCatalog = dataFile(catalogFile,limits.catalog);
+  const catalog = parseCatalog(oldCatalog);
   const {hashes,entries} = readShards(root);
   if (!sameHashes(catalog.shards,hashes)) fail('catalog.json','rebuild or restore the catalog before applying a correction');
-  const record = readCorrections(root,catalog,entries).find(row=>row.file==='corrections/'+name);
-  if (!record) fail('corrections','the approved proposal must exist in the checkout');
+  const [record,...other] = readCorrections(root,catalog,entries);
+  if (!record || other.length || record.file!=='corrections/'+name) {
+    fail('corrections','check out only the single approved proposal to apply');
+  }
   const {data,file} = record;
   const shard = data.question.slice(0,2);
   const target = join(root,'shards',shard+'.json');
-  const rows = parseEntries(dataFile(target,limits.shard),target,shard);
+  const oldShard = dataFile(target,limits.shard);
+  const rows = parseEntries(oldShard,target,shard);
   rows.set(data.question,data.replacement);
   const body = Buffer.from(JSON.stringify({schema:1,entries:[...rows.values()]},null,2)+'\n');
   parseEntries(body,target,shard);
+  if (Object.keys(hashes).reduce((total,prefix)=>total+(prefix===shard ? body.length :
+      lstatSync(join(root,'shards',prefix+'.json')).size),0)>limits.totalShards) fail('shards','exceeds the total byte limit');
   if (catalog.version===Number.MAX_SAFE_INTEGER) fail('catalog.json','version has reached the safe integer limit');
-  writeFileSync(target,body);
-  unlinkSync(join(root,file));
-  return rebuild(root);
+  const next = {...catalog,version:catalog.version+1,shards:{...hashes,[shard]:sha256(body)}};
+  const raw = Buffer.from(JSON.stringify(next,null,2)+'\n');
+  parseCatalog(raw);
+  try {
+    writeFileSync(target,body);
+    writeFileSync(catalogFile,raw);
+    unlinkSync(join(root,file));
+  } catch (error) {
+    writeFileSync(target,oldShard);
+    writeFileSync(catalogFile,oldCatalog);
+    throw error;
+  }
+  return next;
 }
 
 export function rebuild(root) {

@@ -77,6 +77,8 @@ test('review replaces the exact original shard entry and rejects stale or privat
   assert.throws(()=>check(root),/invalid correction format/);
   writeFileSync(request,JSON.stringify({...proposal,catalogVersion:previous.version+1}));
   assert.throws(()=>check(root),/version or original answer/);
+  writeFileSync(request,JSON.stringify({...proposal,catalogVersion:previous.version-1}));
+  assert.throws(()=>check(root),/version or original answer/);
   writeFileSync(request,JSON.stringify(proposal));
   assert.equal(check(root).corrections,1);
   assert.deepEqual([...parseEntries(readFileSync(file),file).values()],[wrong]);
@@ -85,6 +87,29 @@ test('review replaces the exact original shard entry and rejects stale or privat
   assert.deepEqual([...parseEntries(readFileSync(file),file).values()],[first]);
   writeFileSync(request,JSON.stringify(proposal));
   assert.throws(()=>check(root),/version or original answer/);
+});
+
+test('rejects corrections for missing entries and competing corrections for one question', t=>{
+  const root = repository(t);
+  curated(root,wrong);
+  const {version} = rebuild(root);
+  const directory = join(root,'corrections');
+  mkdirSync(directory);
+  const propose = (replacement,previousAnswer)=>{
+    const {question} = replacement;
+    const name = digest(JSON.stringify(['msa-answer-v1',question,[previousAnswer,replacement.answer]])).slice(0,32)+'.json';
+    const file = join(directory,name);
+    writeFileSync(file,JSON.stringify({schema:1,question,previousAnswer,replacement,catalogVersion:version,
+      verification:'platform-incorrect-then-correct'}));
+    return file;
+  };
+  const absent = propose(second,wrong.answer);
+  assert.throws(()=>check(root),/version or original answer/);
+  rmSync(absent);
+  const conflict = example('2 + 3 = ?', 'single', ['4','5','6'], ['6']);
+  propose(first,wrong.answer);
+  propose(conflict,wrong.answer);
+  assert.throws(()=>check(root),/duplicate or conflicting pending correction/);
 });
 
 test('duplicates and conflicting answers are rejected in and across files', t => {
