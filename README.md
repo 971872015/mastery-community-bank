@@ -12,6 +12,8 @@
 
 从扩展主动导出经过练习结果核验的答案贡献文件，核对授权后通过 GitHub PR 提交到 `contributions/`。客户端仅读取经过人工审核后写入 `shards/` 且列入 `catalog.json` 的数据。普通纠错只需提供题目指纹、目录版本和问题类型。涉及非公开资料时，先请求维护者提供私密联系方式。 [贡献指南](CONTRIBUTING.md) · [创建贡献 PR](https://github.com/971872015/mastery-community-bank/compare) · [提交脱敏问题](https://github.com/971872015/mastery-community-bank/issues/new)
 
-维护要求包括保护 `main`、通过 PR 提交、至少一位有写权限的维护者审核、通过 `validate-community-bank` 检查，以及更新后重新审核。同时限制绕过、强推和删除。 [GitHub 受保护分支说明](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+扩展中按课程启用的自动纠错可以提交 `corrections/` 候选 PR；维护者核验后另行提交分片更新，用户在下一次同步收到修订。 [纠错审核流程](CONTRIBUTING.md#纠正已收录答案)
+
+本仓库采用单人维护。受保护的 `main` 仅通过 PR 更新，要求 `validate-community-bank` 通过并解决审阅对话。维护者人工审阅最新提交并手动合并，GitHub 不要求第二位独立审核者。 [贡献与审核](CONTRIBUTING.md)
 
 代码和文档采用 [MIT](LICENSE)，已审核数据采用 [CC0 1.0](LICENSE-DATA.md)。另请阅读 [隐私说明](PRIVACY.md) 和 [免责声明](DISCLAIMER.md)。

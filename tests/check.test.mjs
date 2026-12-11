@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { check, limits, parseCatalog, parseEntries, rebuild, verifyVersion } from '../scripts/check.mjs';
+import { applyCorrection, check, limits, parseCatalog, parseEntries, rebuild, verifyVersion } from '../scripts/check.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const pack = entries => Buffer.from(JSON.stringify({schema:1, entries}) + '\n');
@@ -42,25 +42,74 @@ function curated(root, row) {
 
 test('empty version, add curated shard, then withdraw it in a newer version', t => {
   const root = repository(t);
-  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:0});
+  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:0, corrections:0});
   const shard = curated(root, first);
   assert.throws(() => check(root), /exact byte digests/);
   const next = rebuild(root);
   assert.equal(next.shards[first.question.slice(0,2)], digest(readFileSync(shard)));
   assert.equal(next.version, 2);
-  assert.deepEqual(check(root, empty), {version:2, shards:1, curated:1, candidates:0});
+  assert.deepEqual(check(root, empty), {version:2, shards:1, curated:1, candidates:0, corrections:0});
   assert.deepEqual(rebuild(root), next);
   rmSync(shard);
   assert.deepEqual(rebuild(root), {schema:1, version:3, shards:{}});
-  assert.deepEqual(check(root, next), {version:3, shards:0, curated:0, candidates:0});
+  assert.deepEqual(check(root, next), {version:3, shards:0, curated:0, candidates:0, corrections:0});
 });
 
 test('candidate entries never become curated automatically', t => {
   const root = repository(t);
   writeFileSync(join(root,'contributions','synthetic.json'),pack([first]));
-  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:1});
+  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:1, corrections:0});
   assert.deepEqual(rebuild(root), empty);
-  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:1});
+  assert.deepEqual(check(root), {version:1, shards:0, curated:0, candidates:1, corrections:0});
+});
+
+test('review replaces the exact original shard entry and rejects stale or private proposals', t=>{
+  const root = repository(t);
+  const file = curated(root,wrong);
+  const previous = rebuild(root);
+  const directory = join(root,'corrections');
+  mkdirSync(directory);
+  const proposal = {schema:1,question:first.question,previousAnswer:wrong.answer,replacement:first,
+    catalogVersion:previous.version,verification:'platform-incorrect-then-correct'};
+  const name = digest(JSON.stringify(['msa-answer-v1',first.question,[wrong.answer,first.answer]])).slice(0,32)+'.json';
+  const request = join(directory,name);
+  writeFileSync(request,JSON.stringify({...proposal,course:'never public'}));
+  assert.throws(()=>check(root),/invalid correction format/);
+  writeFileSync(request,JSON.stringify({...proposal,catalogVersion:previous.version+1}));
+  assert.throws(()=>check(root),/version or original answer/);
+  writeFileSync(request,JSON.stringify({...proposal,catalogVersion:previous.version-1}));
+  assert.throws(()=>check(root),/version or original answer/);
+  writeFileSync(request,JSON.stringify(proposal));
+  assert.equal(check(root).corrections,1);
+  assert.deepEqual([...parseEntries(readFileSync(file),file).values()],[wrong]);
+  assert.equal(applyCorrection(root,name).version,previous.version+1);
+  assert.equal(check(root,previous).corrections,0);
+  assert.deepEqual([...parseEntries(readFileSync(file),file).values()],[first]);
+  writeFileSync(request,JSON.stringify(proposal));
+  assert.throws(()=>check(root),/version or original answer/);
+});
+
+test('rejects corrections for missing entries and competing corrections for one question', t=>{
+  const root = repository(t);
+  curated(root,wrong);
+  const {version} = rebuild(root);
+  const directory = join(root,'corrections');
+  mkdirSync(directory);
+  const propose = (replacement,previousAnswer)=>{
+    const {question} = replacement;
+    const name = digest(JSON.stringify(['msa-answer-v1',question,[previousAnswer,replacement.answer]])).slice(0,32)+'.json';
+    const file = join(directory,name);
+    writeFileSync(file,JSON.stringify({schema:1,question,previousAnswer,replacement,catalogVersion:version,
+      verification:'platform-incorrect-then-correct'}));
+    return file;
+  };
+  const absent = propose(second,wrong.answer);
+  assert.throws(()=>check(root),/version or original answer/);
+  rmSync(absent);
+  const conflict = example('2 + 3 = ?', 'single', ['4','5','6'], ['6']);
+  propose(first,wrong.answer);
+  propose(conflict,wrong.answer);
+  assert.throws(()=>check(root),/duplicate or conflicting pending correction/);
 });
 
 test('duplicates and conflicting answers are rejected in and across files', t => {
