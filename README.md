@@ -1,19 +1,22 @@
-# Mastery Community Bank
+# 掌握度学习助手 · 外部答案库模板
 
-[English](README_EN.md) · [指纹与文件格式](FORMAT.md) · [贡献与审核](CONTRIBUTING.md)
+[English](README_EN.md) · [文件格式](FORMAT.md) · [维护指南](CONTRIBUTING.md) · [扩展](https://github.com/971872015/zhihuishu-mastery-assistant)
 
-为掌握度学习助手提供经过人工审核的指纹化答案。使用范围限于明确获准自动化的非计分练习。库仅包含静态数据和审核工具，使用 GitHub 托管。 [扩展项目与安装说明](https://github.com/971872015/zhihuishu-mastery-assistant)
+此仓库提供空目录、指纹协议、分片校验工具和 GitHub Actions。官方模板保持空库，不接收课程答案或纠错数据，不提供课程覆盖服务。仅用于明确获准自动化的非计分练习。
 
-## 同步
+## 如何选择
 
-在扩展点「同步社区答案库」，确认来源为 `https://github.com/971872015/mastery-community-bank`。客户端读取 `main` 分支上的公开目录，校验分片内容，按目录版本和分片摘要更新本地缓存。初版目录为空。 [GitHub Raw 数据目录](https://raw.githubusercontent.com/971872015/mastery-community-bank/main/catalog.json)
+- 个人使用可直接使用本地缓存和 AI 文件交换，无需 GitHub 账号。
+- 小范围分享时，在掌握度学习助手 v1.6.0 中导出已核验的本地答案包，交由获准的接收者导入。双方无需建立仓库。
+- 需要公开分发且有权按 [CC0 1.0](LICENSE-DATA.md) 发布时，可使用本模板创建自己维护的静态答案库。课程自动化授权和公开分发授权须分别确认。
 
-## 贡献、纠错和删除
+## 自建答案库
 
-从扩展主动导出经过练习结果核验的答案贡献文件，核对授权后通过 GitHub PR 提交到 `contributions/`。客户端仅读取经过人工审核后写入 `shards/` 且列入 `catalog.json` 的数据。普通纠错只需提供题目指纹、目录版本和问题类型。涉及非公开资料时，先请求维护者提供私密联系方式。 [贡献指南](CONTRIBUTING.md) · [创建贡献 PR](https://github.com/971872015/mastery-community-bank/compare) · [提交脱敏问题](https://github.com/971872015/mastery-community-bank/issues/new)
+1. 点击仓库顶部的 **Use this template → Create a new repository**，从默认分支创建独立仓库。扩展只支持公共 GitHub 仓库的 main 分支。公开前先在本机检查内容和历史。不要把个人题库放入版本历史。
+2. 在自己的仓库启用 Actions，按需为 main 设置必经 PR、强制检查 validate-community-bank 和禁止强推。独立仓库需要自行配置保护规则与审核人。
+3. 按[维护指南](CONTRIBUTING.md)审核来源和分发权，校验指纹并生成分片。仅在自己的仓库合并已审核的更新。同步只会读取 catalog.json 和其中列出的 shards/ 文件。
+4. 在扩展的「外部答案库」中填写自己的仓库主页地址，手动同步。直接填写官方模板地址只能获得 0 条数据。同步失败可继续使用上次成功缓存。
 
-扩展中按课程启用的自动纠错可以提交 `corrections/` 候选 PR；维护者核验后另行提交分片更新，用户在下一次同步收到修订。 [纠错审核流程](CONTRIBUTING.md#纠正已收录答案)
+模板维护者只处理工具、文档和协议问题。各独立库自行处理授权、审核、更正和撤下。指纹可与已知内容关联，公开后可能被复制。
 
-本仓库采用单人维护。受保护的 `main` 仅通过 PR 更新，要求 `validate-community-bank` 通过并解决审阅对话。维护者人工审阅最新提交并手动合并，GitHub 不要求第二位独立审核者。 [贡献与审核](CONTRIBUTING.md)
-
-代码和文档采用 [MIT](LICENSE)，已审核数据采用 [CC0 1.0](LICENSE-DATA.md)。另请阅读 [隐私说明](PRIVACY.md) 和 [免责声明](DISCLAIMER.md)。
+[MIT](LICENSE) · [数据许可](LICENSE-DATA.md) · [隐私](PRIVACY.md) · [免责声明](DISCLAIMER.md)
