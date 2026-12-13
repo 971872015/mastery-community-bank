@@ -1,22 +1,15 @@
-# 掌握度学习助手 · 外部答案库模板
+# 掌握度学习助手 · 官方答案库
 
-[English](README_EN.md) · [文件格式](FORMAT.md) · [维护指南](CONTRIBUTING.md) · [扩展](https://github.com/971872015/zhihuishu-mastery-assistant)
+[English](README_EN.md) · [扩展](https://github.com/971872015/zhihuishu-mastery-assistant) · [数据格式](FORMAT.md) · [反馈与维护](CONTRIBUTING.md)
 
-此仓库提供空目录、指纹协议、分片校验工具和 GitHub Actions。官方模板保持空库，不接收课程答案或纠错数据，不提供课程覆盖服务。仅用于明确获准自动化的非计分练习。
+此库提供已获准公开分发的答案指纹，仅供明确获准自动化的非计分练习使用。目录 v2 首次收录 315 条经作答结果验证的指纹，按 183 个分片发布。题库覆盖有限，不保证命中所有题目或所有答案正确。
 
-## 如何选择
+## 同步
 
-- 个人使用可直接使用本地缓存和 AI 文件交换，无需 GitHub 账号。
-- 小范围分享时，在掌握度学习助手 v1.6.0 中导出已核验的本地答案包，交由获准的接收者导入。双方无需建立仓库。
-- 需要公开分发且有权按 [CC0 1.0](LICENSE-DATA.md) 发布时，可使用本模板创建自己维护的静态答案库。课程自动化授权和公开分发授权须分别确认。
+1. 在扩展中点「同步社区答案库」，确认来源为 https://github.com/971872015/mastery-community-bank 并同步。
+2. 确认版本至少为 2。首次下载需获取全部分片，之后只下载变化的部分。下载失败请稍后重试，原有缓存会保留。
+3. 在已获授权的课程中重新匹配。只有题型、规范化题干和选项集合均一致时才能命中。未收录的题目可通过原有 JSON 流程补充。
 
-## 自建答案库
+[公开目录](https://raw.githubusercontent.com/971872015/mastery-community-bank/main/catalog.json) · [隐私](PRIVACY.md) · [使用限制](DISCLAIMER.md)
 
-1. 点击仓库顶部的 **Use this template → Create a new repository**，从默认分支创建独立仓库。扩展只支持公共 GitHub 仓库的 main 分支。公开前先在本机检查内容和历史。不要把个人题库放入版本历史。
-2. 在自己的仓库启用 Actions，按需为 main 设置必经 PR、强制检查 validate-community-bank 和禁止强推。独立仓库需要自行配置保护规则与审核人。
-3. 按[维护指南](CONTRIBUTING.md)审核来源和分发权，校验指纹并生成分片。仅在自己的仓库合并已审核的更新。同步只会读取 catalog.json 和其中列出的 shards/ 文件。
-4. 在扩展的「外部答案库」中填写自己的仓库主页地址，手动同步。直接填写官方模板地址只能获得 0 条数据。同步失败可继续使用上次成功缓存。
-
-模板维护者只处理工具、文档和协议问题。各独立库自行处理授权、审核、更正和撤下。指纹可与已知内容关联，公开后可能被复制。
-
-[MIT](LICENSE) · [数据许可](LICENSE-DATA.md) · [隐私](PRIVACY.md) · [免责声明](DISCLAIMER.md)
+数据由维护者审核发布。暂不开放外部答案投稿或自动纠错投稿。请勿在公开反馈中粘贴原题、答案、账号或课程记录。数据采用 [CC0 1.0](LICENSE-DATA.md)，工具和文档采用 [MIT](LICENSE)。
