@@ -1,7 +1,6 @@
-## 模板变更 / Template changes
+## 发布检查 / Review
 
-- [ ] 仅修改工具、协议、测试或文档。No real fingerprints, banks, personal data or credentials.
-- [ ] 已说明测试方法。Describe checks using synthetic samples only.
+- [ ] 已验证变更并检查隐私。Checks and privacy review completed.
+- [ ] 如有数据，维护者已确认逐题验证依据及按 CC0 1.0 公开分发的权利。For data changes, the maintainer has verified the evidence and confirms the right to dedicate the fingerprints under CC0 1.0.
 
-官方模板不接收数据。仅在独立仓库中处理数据 PR，公开前确认来源、授权、验证依据和数据许可。
-Upstream accepts no data PRs. In independent repositories, check rights and evidence before publishing.
+暂不接收外部答案投稿。External data submissions are closed.
